@@ -1,11 +1,77 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
-</head>
-<body>
+{% extends 'map_app/base.html' %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1>{{ title }}</h1>
+    <p class="description">Кликните по карте, чтобы сохранить координаты</p>
     
-</body>
-</html>
+    <div id="map" class="map-container"></div>
+    
+    <div class="coordinates-display">
+        <p><strong>Текущие координаты:</strong> <span id="coords">Нажмите на карту</span></p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Инициализация карты (центр - Москва по умолчанию)
+    let map = L.map('map').setView([55.751244, 37.618423], 10);
+    
+    // Добавление слоя карты (OpenStreetMap)
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+    
+    // Массив для хранения всех точек
+    let pointsLayer = L.layerGroup().addTo(map);
+    
+    // Переменная для хранения текущей точки
+    let currentMarker = null;
+    
+    // Обработчик клика по карте
+    map.on('click', function(e) {
+        const lat = e.latlng.lat;
+        const lng = e.latlng.lng;
+        
+        // Обновление отображения координат
+        document.getElementById('coords').textContent = `Широта: ${lat.toFixed(6)}, Долгота: ${lng.toFixed(6)}`;
+        
+        // Удаление старого маркера, если есть
+        if (currentMarker) {
+            pointsLayer.clearLayers();
+        }
+        
+        // Добавление нового маркера
+        currentMarker = L.marker([lat, lng]).addTo(pointsLayer);
+        currentMarker.bindPopup(`Координаты:
+Широта: ${lat.toFixed(6)}
+Долгота: ${lng.toFixed(6)}`);
+        
+        // Отправка координат на сервер
+        fetch('/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify({
+                latitude: lat,
+                longitude: lng
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            console.log('Успешное сохранение:', data);
+            if (data.success) {
+                console.log('Координаты сохранены в базе данных');
+            }
+        })
+        .catch(error => {
+            console.error('Ошибка при сохранении:', error);
+            alert('Ошибка при сохранении координат: ' + error.message);
+        });
+    });
+</script>
+{% endblock %}

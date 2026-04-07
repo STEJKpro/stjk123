@@ -1,5 +1,4 @@
-# Используем Ubuntu как базовый образ
-FROM ubuntu:22.04
+FROM python:3.14
 
 # Устанавливаем переменные окружения для Python
 ENV PYTHONUNBUFFERED=1 \
@@ -7,20 +6,8 @@ ENV PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
-# Устанавливаем системные зависимости
-RUN apt-get update && apt-get install -y \
-    python3.14 \
-    python3.14-dev \
-    python3.14-venv \
-    python3-pip \
-    postgresql-client \
-    curl \
-    gcc \
-    libpq-dev \
-    && rm -rf /var/lib/apt/lists/*
-
 # Создаем виртуальное окружение
-RUN python3.14 -m venv /opt/venv
+RUN python -m venv /opt/venv
 
 # Активируем виртуальное окружение
 ENV PATH="/opt/venv/bin:$PATH"
@@ -29,7 +16,7 @@ ENV PATH="/opt/venv/bin:$PATH"
 RUN pip install --upgrade pip setuptools wheel
 
 # Создаем рабочую директорию
-WORKDIR /app
+WORKDIR /workspace
 
 # Копируем requirements файл
 COPY requirements.txt .
@@ -43,11 +30,5 @@ COPY . .
 # Создаем директории для статики и медиа
 RUN mkdir -p static media
 
-# Устанавливаем права
-RUN chmod +x /app/entrypoint.sh
-
-# Указываем точку входа
-ENTRYPOINT ["/app/entrypoint.sh"]
-
 # Команда по умолчанию
-CMD ["gunicorn", "--bind", "0.0.0.0:8000", "your_project.wsgi:application"]
+CMD ["gunicorn", "--bind", "0.0.0.0:8000", "WebMap.wsgi:application"]

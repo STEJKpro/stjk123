@@ -1,0 +1,54 @@
+{% if locations %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    // Инициализация карты с учетом всех точек
+    let locations = [
+        {% for location in locations %}
+        {
+            lat: {{ location.latitude|floatformat:6 }},
+            lng: {{ location.longitude|floatformat:6 }},
+            id: {{ location.id }},
+            datetime: '{{ location.created_at|date:"d.m.Y H:i:s" }}'
+        },
+        {% endfor %}
+    ];
+    
+    // Вычисляем центр карты как среднее значение всех точек
+    let latSum = 0;
+    let lngSum = 0;
+    locations.forEach(loc => {
+        latSum += loc.lat;
+        lngSum += loc.lng;
+    });
+    let centerLat = latSum / locations.length;
+    let centerLng = lngSum / locations.length;
+    
+    // Если есть точки, инициализируем карту
+    if (locations.length > 0) {
+        let map = L.map('locations-map').setView([centerLat, centerLng], 8);
+        
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+        
+        // Добавляем маркеры для каждой точки
+        locations.forEach(function(location, index) {
+            let marker = L.marker([location.lat, location.lng]).addTo(map);
+            marker.bindPopup(`
+                <b>Точка #{{ location.id }}</b><br>
+                Широта: {{ location.lat|floatformat:6 }}<br>
+                Долгота: {{ location.lng|floatformat:6 }}<br>
+                Время: {{ location.datetime }}
+            `);
+        });
+    } else {
+        // Если точек нет, показываем карту с центром в Москве
+        let map = L.map('locations-map').setView([55.751244, 37.618423], 10);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+        
+        document.getElementById('locations-map').innerHTML = '<p style="text-align:center; margin-top:20px;">Нет сохраненных точек для отображения на карте</p>';
+    }
+</script>
+{% endif %}
